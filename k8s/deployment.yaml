@@ -12,7 +12,7 @@ spec:
     spec:
       containers:
         - name: api
-          image: YOUR_DOCKERHUB_USERNAME/clouddeploy-api:1.0.0
+          image: ghcr.io/vansh24endl/clouddeploy-api:latest
           ports:
             - containerPort: 8080
           readinessProbe:

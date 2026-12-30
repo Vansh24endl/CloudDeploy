@@ -1,1 +1,6 @@
-target/\n.terraform/\n*.tfstate\n*.tfstate.*\n.terraform.lock.hcl\nterraform.tfvars\n.env\n
+target/
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfvars
+.env

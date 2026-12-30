@@ -30,12 +30,13 @@ data "aws_ami" "amazon_linux" {
 resource "aws_security_group" "clouddeploy" {
   name        = "clouddeploy-web-sg"
   description = "Allow demo HTTP and SSH from configured CIDR"
+  
 
   ingress {
-    from_port   = 8080
-    to_port     = 8080
-    protocol    = "tcp"
-    cidr_blocks = [var.allowed_cidr]
+  from_port   = 8080
+  to_port     = 8080
+  protocol    = "tcp"
+  cidr_blocks = ["0.0.0.0/0"]
   }
 
   ingress {
@@ -61,6 +62,7 @@ resource "aws_instance" "clouddeploy" {
   ami                    = data.aws_ami.amazon_linux.id
   instance_type          = var.instance_type
   vpc_security_group_ids = [aws_security_group.clouddeploy.id]
+  key_name = "clouddeploy-key"
 
   user_data = <<-EOF
     #!/bin/bash

@@ -1,80 +1,203 @@
-# CloudDeploy - DevOps Portfolio Project
+# CloudDeploy – Automated CI/CD and Cloud Deployment
 
-**Goal:** demonstrate an end-to-end build, containerization, CI, infrastructure provisioning, Kubernetes deployment and monitoring workflow for a Java REST API.
+**CloudDeploy** is a DevOps portfolio project demonstrating how a Java REST API can be built, tested, containerized, published and deployed using modern DevOps tools.
 
-## Stack
-Java 17, Spring Boot, Maven, Git/GitHub, GitHub Actions, Jenkins, Docker, AWS EC2, Terraform, Kubernetes, Python, Datadog.
+## Technology Stack
 
-## Run locally (start here)
-Prerequisites: Java 17, Maven, Docker and Git.
+- **Backend:** Java 17, Spring Boot, Maven
+- **Version Control:** Git, GitHub
+- **CI/CD:** GitHub Actions
+- **Containerization:** Docker
+- **Container Registry:** GitHub Container Registry (GHCR)
+- **Orchestration:** Kubernetes (Docker Desktop)
+- **Infrastructure as Code:** Terraform
+- **Cloud Platform:** AWS EC2 (planned deployment)
+- **Automation:** Python
+- **Monitoring:** Datadog (optional integration)
+- **Jenkins:** Optional pipeline integration
+
+## Implemented Features
+
+- Spring Boot REST API with health and status endpoints.
+- Maven build and automated tests.
+- Docker image creation and container execution.
+- GitHub Actions CI pipeline.
+- Automatic Docker image publishing to GHCR.
+- Kubernetes deployment with two running replicas.
+- Kubernetes service and port forwarding.
+- Python-based HTTP health-check script.
+- Terraform configuration for AWS EC2 infrastructure.
+
+## Run Locally
+
+### Prerequisites
+
+Java 17, Maven, Docker, Python and Git.
 
 ```bash
 cd app
 mvn clean verify
 cd ..
 docker compose up --build -d
+```
+
+Test the API:
+
+```bash
 curl http://localhost:8080/
 curl http://localhost:8080/health
+```
+
+Run the Python health check:
+
+```bash
 python scripts/health_check.py
+```
+
+Stop the application:
+
+```bash
 docker compose down
 ```
 
-## GitHub Actions
-1. Create a GitHub repository and push this project to the `main` branch.
-2. GitHub Actions runs Maven tests and builds the Docker image on each push / pull request.
-3. Check the Actions tab and save a screenshot of a successful run.
+## CI/CD Pipeline – GitHub Actions
 
-## Jenkins
-1. Run Jenkins on a Linux machine/VM with Java and Docker available to the Jenkins agent.
-2. Install the Pipeline and Git plugins.
-3. Create a Pipeline job pointing to this repository.
-4. Ensure the Jenkins agent can run `mvn`, `docker`, `curl` and `git`.
-5. Run the pipeline. It builds, tests, creates a Docker image and performs a local smoke test.
+The GitHub Actions workflow automatically:
 
-## AWS + Terraform (can incur charges)
-**Cost warning:** AWS resources can cost money. Use a small instance, set a budget alert, and destroy resources immediately after the demo.
+1. Checks out the repository.
+2. Sets up Java 17.
+3. Builds and tests the Spring Boot application using Maven.
+4. Builds the Docker image.
+5. Publishes the image to GitHub Container Registry on pushes to the main branch.
 
-```bash
+**Container image:**
+
+`ghcr.io/vansh24endl/clouddeploy-api:latest`
+
+Check the Actions tab in the GitHub repository to view pipeline execution results.
+
+## Kubernetes Deployment
+
+The application is deployed locally using Kubernetes through Docker Desktop.
+
+Apply the configuration:
+
+```powershell
+kubectl apply -f .\k8s\deployment.yaml
+```
+
+Check the resources:
+
+```powershell
+kubectl get deployments,pods,services
+```
+
+Forward the service port:
+
+```powershell
+kubectl port-forward service/clouddeploy-service 8081:8080
+```
+
+Test the API:
+
+```text
+http://localhost:8081/health
+http://localhost:8081/api/status
+```
+
+Run the Python health check against Kubernetes:
+
+```powershell
+python .\scripts\health_check.py http://localhost:8081/health
+```
+
+Clean up Kubernetes resources:
+
+```powershell
+kubectl delete -f .\k8s\deployment.yaml
+```
+
+## AWS Infrastructure with Terraform
+
+Terraform configuration is available in the `terraform` directory.
+
+It is designed to provision:
+
+- Amazon EC2 instance.
+- Security group with restricted SSH access.
+- Docker installation through EC2 user data.
+
+**Important:** AWS infrastructure deployment has not yet been performed. Running Terraform apply can incur AWS charges. Review your account billing and credits before creating resources.
+
+Terraform validation:
+
+```powershell
 cd terraform
-cp terraform.tfvars.example terraform.tfvars
-# Edit allowed_cidr to YOUR_PUBLIC_IP/32
-aws configure
 terraform init
 terraform fmt -recursive
 terraform validate
-terraform plan
-terraform apply
-# When finished:
-terraform destroy
+terraform plan -var="allowed_cidr=YOUR_PUBLIC_IP/32"
 ```
 
-The Terraform configuration provisions an EC2 instance and a restricted security group. It installs Docker; it does not automatically publish or deploy your application. For the demo, build/push your image to a registry, SSH into the instance and run it:
+Do not run `terraform apply` without reviewing the potential costs.
 
-```bash
-docker run -d --name clouddeploy-api -p 8080:8080 YOUR_DOCKERHUB_USERNAME/clouddeploy-api:1.0.0
+## Python Health Check
+
+The Python script in `scripts/health_check.py` sends an HTTP request to the application's health endpoint and checks whether the service returns a successful response.
+
+Default endpoint:
+
+`http://localhost:8080/health`
+
+A custom URL can also be supplied as a command-line argument.
+
+## Optional Integrations
+
+### Jenkins
+
+A Jenkins pipeline definition is available in the root `Jenkinsfile`. Jenkins execution is an optional extension and is not part of the verified GitHub Actions pipeline.
+
+### Datadog
+
+Monitoring setup notes are available in `monitoring/datadog-notes.md`. Datadog Agent integration and dashboard configuration are optional future enhancements.
+
+## Repository Structure
+
+```text
+CloudDeploy/
+├── .github/
+│   └── workflows/
+├── app/
+├── k8s/
+├── monitoring/
+├── scripts/
+├── terraform/
+├── docker-compose.yml
+├── Dockerfile
+├── Jenkinsfile
+└── README.md
 ```
 
-Build and push the image first:
+## Project Status
 
-```bash
-docker build -t YOUR_DOCKERHUB_USERNAME/clouddeploy-api:1.0.0 ./app
-docker login
-docker push YOUR_DOCKERHUB_USERNAME/clouddeploy-api:1.0.0
-```
+| Component               | Status    |
+| ----------------------- | --------- |
+| Spring Boot API         | Completed |
+| Maven Build and Tests   | Completed |
+| Docker                  | Completed |
+| GitHub Actions CI/CD    | Completed |
+| GHCR Publishing         | Completed |
+| Kubernetes Deployment   | Completed |
+| Python Health Check     | Completed |
+| Terraform Configuration | Validated |
+| AWS EC2 Deployment      | Pending   |
+| Jenkins Execution       | Optional  |
+| Datadog Integration     | Optional  |
 
-## Kubernetes (local learning/demo)
-1. Start a local cluster with Minikube or kind.
-2. Build and load/push the image so the cluster can access it.
-3. Replace the placeholder image in `k8s/deployment.yaml`.
-4. Apply and inspect:
+## Author
 
-```bash
-kubectl apply -f k8s/deployment.yaml
-kubectl get deployments,pods,services
-kubectl port-forward service/clouddeploy-service 8080:8080
-```
+**Vansh Dhumal**
 
-Open `http://localhost:8080/health`. Clean up with `kubectl delete -f k8s/deployment.yaml`.
+GitHub: [https://github.com/Vansh24endl](https://github.com/Vansh24endl)
 
-## Datadog
-Follow `monitoring/datadog-notes.md` to install the Agent and configure host/container metrics and an HTTP health check. Keep API keys out of source control.
+Project Repository: [https://github.com/Vansh24endl/CloudDeploy](https://github.com/Vansh24endl/CloudDeploy)
